@@ -17,9 +17,11 @@
   .bar { height: 8px; background: var(--track); }
   .bar > div { height: 100%; width: 0; background: var(--fg); transition: width .2s; }
   .count { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin: 8px 0 24px; }
-  h1 { font-size: 20px; margin: 0 0 8px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
   h2 { font-size: 18px; margin: 0 0 20px; }
+  h3 { font-size: 14px; margin: 0 0 4px; color: var(--muted); font-weight: normal; }
   p { margin: 0 0 16px; }
+  ul { margin: 0 0 16px; padding-left: 20px; }
   .muted { color: var(--muted); }
   .opts { display: flex; flex-direction: column; gap: 8px; }
   button {
@@ -30,8 +32,10 @@
   button.picked { border-color: var(--fg); border-width: 2px; padding: 11px 13px; }
   .nav { margin-top: 16px; }
   .nav button { border: none; padding: 4px 0; color: var(--muted); }
-  .primary { text-align: center; border-color: var(--fg); }
-  .box { border: 1px dashed var(--line); padding: 14px; margin-bottom: 16px; }
+  .primary { text-align: center; border-color: var(--fg); width: 100%; }
+  .box { border: 1px solid var(--line); padding: 16px; margin-bottom: 16px; }
+  .box > :last-child { margin-bottom: 0; }
+  .scores { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -41,7 +45,7 @@
   <section id="start">
     <h1>밴드 성격 유형 검사</h1>
     <p class="muted">8문항 · 1분</p>
-    <button class="primary" id="startBtn" style="width:100%">시작하기</button>
+    <button class="primary" id="startBtn">시작하기</button>
   </section>
 
   <section id="quiz" hidden>
@@ -52,58 +56,135 @@
   </section>
 
   <section id="result" hidden>
-    <h1>당신의 유형은</h1>
+    <p class="muted" style="margin-bottom:4px">당신의 유형은</p>
+    <h1 id="rName"></h1>
+    <p id="rTagline"></p>
     <div class="box">
-      <strong>[결과 유형 자리]</strong>
-      <p class="muted" style="margin:8px 0 0">결과 유형 설명이 여기에 들어갑니다.</p>
+      <h3>이런 사람이에요</h3>
+      <ul id="rTraits"></ul>
+      <h3>찰떡 궁합</h3>
+      <p id="rMatch"></p>
+      <h3>신년회 미션</h3>
+      <p id="rMission"></p>
     </div>
-    <p class="muted" id="picks"></p>
-    <button class="primary" id="retry" style="width:100%">다시 하기</button>
+    <p class="scores" id="scores"></p>
+    <button class="primary" id="retry">다시 하기</button>
   </section>
 </main>
 
 <script>
+// F 프론트맨 · M 메트로놈 · C 밴드 총무 · E 앵콜 요정 · S 세션맨 · W 마이웨이
+const types = {
+  F: {
+    name: "🎤 프론트맨",
+    tagline: "무대든 술자리든, 시선이 모이는 곳엔 늘 내가 있다.",
+    traits: [
+      "솔로 파트가 없으면 편곡해서라도 만든다.",
+      "실수해도 원래 그런 편곡인 척 넘기는 무대 체질.",
+      "뒤풀이에서도 썰의 주인공은 결국 나."
+    ],
+    match: "🎸 세션맨. 내가 마음껏 튀어도 뒤에서 묵묵히 받쳐준다.",
+    mission: "오늘 건배사는 당신 몫. 지금 바로 잔을 들고 한마디 하세요."
+  },
+  M: {
+    name: "🥁 메트로놈",
+    tagline: "박자도, 시간도, 원칙도 칼같이. 팀이 흔들릴 때 기준이 되는 사람.",
+    traits: [
+      "퍼포먼스보다 박자 하나 더 맞추는 게 진짜 멋이라고 생각한다.",
+      "지각러에게는 돌려 말하지 않고 직접 말한다.",
+      "뒤풀이도 막차 시간에 맞춰 정확하게 퇴장."
+    ],
+    match: "🌀 마이웨이. 서로에게 없는 걸 채워주는 조합.",
+    mission: "이 자리에서 가장 늦게 도착한 사람을 찾아 건배하세요."
+  },
+  C: {
+    name: "📋 밴드 총무",
+    tagline: "웬투밋부터 공지까지. 이 팀이 굴러가는 건 다 내 덕이다.",
+    traits: [
+      "합주 시간 정리는 어느새 늘 내 담당.",
+      "팀원 하나하나의 특징을 다 파악하고 있다.",
+      "신년회에선 모든 테이블을 돌며 안부를 챙긴다."
+    ],
+    match: "🎉 앵콜 요정. 내가 판을 깔면 불을 붙여준다.",
+    mission: "오늘 처음 대화해보는 선배나 후배 3명과 잔을 부딪히세요."
+  },
+  E: {
+    name: "🎉 앵콜 요정",
+    tagline: "분위기가 올라가면 볼륨도 같이 올라간다.",
+    traits: [
+      "평소엔 얌전하다가 호응이 터지면 갑자기 튀어나간다.",
+      "무대 실수도 뒤풀이에선 최고의 안주.",
+      "마지막 가게까지 살아남아 해 뜨는 걸 본다."
+    ],
+    match: "📋 밴드 총무. 총무가 깔아둔 판에서 가장 빛난다.",
+    mission: "지금 제일 조용한 테이블 하나를 골라 분위기를 살려내세요."
+  },
+  S: {
+    name: "🎸 세션맨",
+    tagline: "눈에 띄진 않아도, 빠지면 소리가 비는 사람.",
+    traits: [
+      "합주 시간은 다들 되는 때에 맞춰준다.",
+      "부족한 파트가 있다고 하면 얼떨결에 맡아준다.",
+      "익숙하고 편한 사람들 옆에서 제일 즐겁다."
+    ],
+    match: "🎤 프론트맨. 앞에서 튀는 사람을 가장 잘 받쳐준다.",
+    mission: "오늘은 당신이 먼저 옆 테이블에 가서 건배를 청하세요."
+  },
+  W: {
+    name: "🌀 마이웨이",
+    tagline: "톡방은 읽씹해도, 결국 다 와 있는 사람.",
+    traits: [
+      "다 정해지면 \"ㅇㅋ\" 한마디로 합류한다.",
+      "팀명이든 악기든 그날의 느낌대로 정한다.",
+      "사실 그 지각러가 나일 수도 있다."
+    ],
+    match: "🥁 메트로놈. 박자를 잡아주는 사람이 곁에 있어야 한다.",
+    mission: "다음 합주 지각비 대신, 오늘 한 잔을 쏘세요."
+  }
+};
+
+// 각 선택지가 가리키는 유형 (1~4번 순서)
 const questions = [
   ["합주 시간 정하는 법", [
-    "웬투밋 링크를 올려 모두가 가능한 시간을 표로 깔끔하게 정리한다.",
-    "딱히 상관없어서 다들 되는 시간에 맞춰준다.",
-    "톡방에 가장 유리한 시간 몇 개를 던져놓고 투표를 유도한다.",
-    "톡방 알림이 쌓여도 읽씹하다가 다 정해지면 \"ㅇㅋ\" 한 마디만 남긴다."]],
+    ["웬투밋 링크를 올려 모두가 가능한 시간을 표로 깔끔하게 정리한다.", "C"],
+    ["딱히 상관없어서 다들 되는 시간에 맞춰준다.", "S"],
+    ["톡방에 가장 유리한 시간 몇 개를 던져놓고 투표를 유도한다.", "F"],
+    ["톡방 알림이 쌓여도 읽씹하다가 다 정해지면 \"ㅇㅋ\" 한 마디만 남긴다.", "W"]]],
   ["팀명 정하는 법", [
-    "공연 셋리스트의 곡 제목, 가사, 가수명에서 따온다.",
-    "회의 내내 드립 치다가 제일 웃긴 걸로 밀어붙인다.",
-    "팀원들의 특징을 담아 직관적으로 짓는다.",
-    "아무 단어나 던졌는데 그게 진짜 팀명이 된다."]],
+    ["공연 셋리스트의 곡 제목, 가사, 가수명에서 따온다.", "M"],
+    ["회의 내내 드립 치다가 제일 웃긴 걸로 밀어붙인다.", "E"],
+    ["팀원들의 특징을 담아 직관적으로 짓는다.", "C"],
+    ["아무 단어나 던졌는데 그게 진짜 팀명이 된다.", "W"]]],
   ["공연에서 퍼포먼스를 하는 빈도", [
-    "매번. 솔로 파트가 없는 곡도 편곡해서 내 파트를 만들어낸다.",
-    "하고 싶지만 부끄러워서 고개만 끄덕거리거나 박자만 탄다.",
-    "퍼포먼스 할 시간에 박자랑 음정 하나라도 더 정확하게 맞추는 게 진짜 멋이라고 생각한다.",
-    "평소엔 얌전하다가 관객 호응이 폭발하거나 분위기가 달아오르면 갑자기 튀어나간다."]],
+    ["매번. 솔로 파트가 없는 곡도 편곡해서 내 파트를 만들어낸다.", "F"],
+    ["하고 싶지만 부끄러워서 고개만 끄덕거리거나 박자만 탄다.", "S"],
+    ["퍼포먼스 할 시간에 박자랑 음정 하나라도 더 정확하게 맞추는 게 진짜 멋이라고 생각한다.", "M"],
+    ["평소엔 얌전하다가 관객 호응이 폭발하거나 분위기가 달아오르면 갑자기 튀어나간다.", "E"]]],
   ["뒤풀이 가면 끝까지 가는지", [
-    "1차에서 배만 채우고 가장 먼저 조용히 사라진다.",
-    "2차까지는 달리다가, 막차 시간에 맞춰 칼같이 귀가한다.",
-    "마카레나까지 살아남아 해 뜨는 걸 본다.",
-    "술은 잘 못 마셔도 끝까지 남아서 분위기를 주도한다."]],
+    ["1차에서 배만 채우고 가장 먼저 조용히 사라진다.", "W"],
+    ["2차까지는 달리다가, 막차 시간에 맞춰 칼같이 귀가한다.", "M"],
+    ["마카레나까지 살아남아 해 뜨는 걸 본다.", "E"],
+    ["술은 잘 못 마셔도 끝까지 남아서 분위기를 주도한다.", "F"]]],
   ["합주 때 맨날 늦는 사람이 있다! 나의 대처는?", [
-    "특정하진 않고 전체 톡방에 \"다음부턴 지각비 걷을까요?^^\"라고 공지한다.",
-    "당사자에게 직접 다음엔 10분 일찍 오라고 확실하게 말한다.",
-    "내가 직접 말하긴 불편해서 친한 다른 팀원에게 슬쩍 하소연한다.",
-    "사실 매번 늦는 사람이 바로 나다."]],
+    ["특정하진 않고 전체 톡방에 \"다음부턴 지각비 걷을까요?^^\"라고 공지한다.", "C"],
+    ["당사자에게 직접 다음엔 10분 일찍 오라고 확실하게 말한다.", "M"],
+    ["내가 직접 말하긴 불편해서 친한 다른 팀원에게 슬쩍 하소연한다.", "S"],
+    ["사실 매번 늦는 사람이 바로 나다.", "W"]]],
   ["지금 치는 악기를 고른 진짜 이유는?", [
-    "무대 위에서 가장 화려하고 스포트라이트를 많이 받을 것 같아서.",
-    "어느 날 갑자기 운명적으로 반해버려서.",
-    "들어왔을 때 그 파트 사람이 너무 부족하다고 해서 얼떨결에 시작.",
-    "어릴 때부터 배웠거나 원래 다룰 줄 알던 악기라 자연스럽게 정착."]],
+    ["무대 위에서 가장 화려하고 스포트라이트를 많이 받을 것 같아서.", "F"],
+    ["어느 날 갑자기 운명적으로 반해버려서.", "E"],
+    ["들어왔을 때 그 파트 사람이 너무 부족하다고 해서 얼떨결에 시작.", "S"],
+    ["어릴 때부터 배웠거나 원래 다룰 줄 알던 악기라 자연스럽게 정착.", "M"]]],
   ["공연 당일 무대에서 큰 실수를 했다!", [
-    "틀린 티를 절대 내지 않는다. 오히려 원래 그런 편곡인 척 연주한다.",
-    "멤버랑 눈 마주치는 순간 웃음이 터진다.",
-    "공연이 끝나도 뒤풀이 내내 이불킥을 한다.",
-    "뒤풀이 술자리 안주로 쓴다."]],
+    ["틀린 티를 절대 내지 않는다. 오히려 원래 그런 편곡인 척 연주한다.", "M"],
+    ["멤버랑 눈 마주치는 순간 웃음이 터진다.", "E"],
+    ["공연이 끝나도 뒤풀이 내내 이불킥을 한다.", "S"],
+    ["뒤풀이 술자리 안주로 쓴다.", "W"]]],
   ["신년회에 오랜만에 왔다! 나의 모습은?", [
-    "모든 테이블을 돌면서 선배, 동기, 후배 가리지 않고 잔을 부딪치며 안부를 묻는다.",
-    "원래 친하던 동기나 선후배 옆자리에서만 술을 마신다.",
-    "후배들 옆에서 라떼는 말이야를 시전한다.",
-    "안주 킬러"]]
+    ["모든 테이블을 돌면서 선배, 동기, 후배 가리지 않고 잔을 부딪치며 안부를 묻는다.", "C"],
+    ["원래 친하던 동기나 선후배 옆자리에서만 술을 마신다.", "S"],
+    ["후배들 옆에서 라떼는 말이야를 시전한다.", "F"],
+    ["안주 킬러", "W"]]]
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -113,6 +194,7 @@ let answers = new Array(total).fill(null);
 
 function show(section) {
   ["start", "quiz", "result"].forEach((s) => $(s).hidden = s !== section);
+  window.scrollTo(0, 0);
 }
 
 function setProgress(done) {
@@ -125,26 +207,61 @@ function render() {
   $("qtotal").textContent = `${current + 1} / ${total}`;
   $("qtext").textContent = q;
   $("opts").innerHTML = "";
-  opts.forEach((text, j) => {
+  opts.forEach(([text], j) => {
     const b = document.createElement("button");
     b.textContent = text;
-    if (answers[current] === j + 1) b.classList.add("picked");
-    b.addEventListener("click", () => pick(j + 1));
+    if (answers[current] === j) b.classList.add("picked");
+    b.addEventListener("click", () => pick(j));
     $("opts").appendChild(b);
   });
   $("back").hidden = current === 0;
   setProgress(current);
 }
 
-function pick(value) {
-  answers[current] = value;
+// 가장 많이 나온 유형. 동점이면 더 나중 문항에서 고른 유형이 이긴다.
+function computeResult() {
+  const score = { F: 0, M: 0, C: 0, E: 0, S: 0, W: 0 };
+  const lastSeen = {};
+  answers.forEach((a, i) => {
+    const t = questions[i][1][a][1];
+    score[t]++;
+    lastSeen[t] = i;
+  });
+  const max = Math.max(...Object.values(score));
+  const tied = Object.keys(score).filter((t) => score[t] === max);
+  tied.sort((a, b) => lastSeen[b] - lastSeen[a]);
+  return { winner: tied[0], score };
+}
+
+function showResult() {
+  const { winner, score } = computeResult();
+  const t = types[winner];
+  $("rName").textContent = t.name;
+  $("rTagline").textContent = t.tagline;
+  $("rTraits").innerHTML = "";
+  t.traits.forEach((s) => {
+    const li = document.createElement("li");
+    li.textContent = s;
+    $("rTraits").appendChild(li);
+  });
+  $("rMatch").textContent = t.match;
+  $("rMission").textContent = t.mission;
+  $("scores").textContent = Object.keys(score)
+    .filter((k) => score[k] > 0)
+    .sort((a, b) => score[b] - score[a])
+    .map((k) => `${types[k].name.split(" ")[1]} ${score[k]}`)
+    .join(" · ");
+  setProgress(total);
+  show("result");
+}
+
+function pick(j) {
+  answers[current] = j;
   if (current < total - 1) {
     current++;
     render();
   } else {
-    setProgress(total);
-    $("picks").textContent = "선택: " + answers.map((a, i) => `Q${i + 1}-${a}`).join(" / ");
-    show("result");
+    showResult();
   }
 }
 
