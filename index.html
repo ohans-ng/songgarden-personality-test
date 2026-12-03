@@ -249,7 +249,7 @@ function showResult() {
   $("scores").textContent = Object.keys(score)
     .filter((k) => score[k] > 0)
     .sort((a, b) => score[b] - score[a])
-    .map((k) => `${types[k].name.split(" ")[1]} ${score[k]}`)
+    .map((k) => `${types[k].name.replace(/^\S+\s/, "")} ${score[k]}`)
     .join(" · ");
   setProgress(total);
   show("result");
