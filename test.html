@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밴드 성격 유형 검사</title>
+<style>
+  :root { --bg: #ffffff; --fg: #111111; --line: #999999; --muted: #666666; --track: #e5e5e5; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111111; --fg: #eeeeee; --line: #666666; --muted: #aaaaaa; --track: #333333; color-scheme: dark } }
+  body {
+    margin: 0;
+    background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  .bar { height: 8px; background: var(--track); }
+  .bar > div { height: 100%; width: 0; background: var(--fg); transition: width .2s; }
+  .count { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin: 8px 0 24px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 0 0 20px; }
+  h3 { font-size: 14px; margin: 0 0 4px; color: var(--muted); font-weight: normal; }
+  p { margin: 0 0 16px; }
+  ul { margin: 0 0 16px; padding-left: 20px; }
+  .muted { color: var(--muted); }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  button {
+    font: inherit; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--line); padding: 12px 14px; text-align: left; cursor: pointer;
+  }
+  button:hover, button:focus-visible { border-color: var(--fg); outline: none; }
+  button.picked { border-color: var(--fg); border-width: 2px; padding: 11px 13px; }
+  .nav { margin-top: 16px; }
+  .nav button { border: none; padding: 4px 0; color: var(--muted); }
+  .primary { text-align: center; border-color: var(--fg); width: 100%; }
+  .box { border: 1px solid var(--line); padding: 16px; margin-bottom: 16px; }
+  .box > :last-child { margin-bottom: 0; }
+  .scores { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bar"><div id="fill"></div></div>
+<main>
+  <section id="start">
+    <h1>밴드 성격 유형 검사</h1>
+    <p class="muted">10문항 · 1분</p>
+    <button class="primary" id="startBtn">시작하기</button>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="count"><span id="qnum"></span><span id="qtotal"></span></div>
+    <h2 id="qtext"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="nav"><button id="back">← 이전</button></div>
+  </section>
+
+  <section id="result" hidden>
+    <p class="muted" style="margin-bottom:4px">당신의 유형은</p>
+    <h1 id="rName"></h1>
+    <p id="rTagline"></p>
+    <div class="box">
+      <h3>이런 사람이에요</h3>
+      <ul id="rTraits"></ul>
+      <h3>찰떡 궁합</h3>
+      <p id="rMatch"></p>
+    </div>
+    <p class="scores" id="scores"></p>
+    <button class="primary" id="retry">다시 하기</button>
+  </section>
+</main>
+
+<script>
+// 결과 유형 5개
+const types = {
+  "프론트맨": {
+    name: "🎤 프론트맨",
+    tagline: "판은 내가 깐다. 시선이 모이는 곳엔 늘 내가 있다.",
+    traits: [
+      "분위기가 달아오르면 무대 앞으로 튀어나간다.",
+      "하고 싶던 곡이 걸리면 플레이리스트부터 추가한다.",
+      "술은 못 마셔도 뒤풀이 분위기는 끝까지 내가 끌고 간다."
+    ],
+    match: "🎸 세션맨. 내가 마음껏 튀어도 뒤에서 묵묵히 받쳐준다."
+  },
+  "메트로놈": {
+    name: "🥁 메트로놈",
+    tagline: "박자도, 음정도, 원칙도 칼같이. 말없이 팀의 기준이 되는 사람.",
+    traits: [
+      "퍼포먼스보다 박자 하나 더 맞추는 게 진짜 멋이라고 생각한다.",
+      "지각러에게는 돌려 말하지 않고 직접 말한다.",
+      "무대에서 틀려도 원래 그런 편곡인 척 넘긴다."
+    ],
+    match: "🎉 앵콜 요정. 아무리 흥이 올라도 박자는 내가 잡아준다."
+  },
+  "총무": {
+    name: "📋 밴드 총무",
+    tagline: "웬투밋부터 공지까지. 이 팀이 굴러가는 건 다 내 덕이다.",
+    traits: [
+      "합주 시간 정리는 어느새 늘 내 담당.",
+      "의상보다 연습, 맞춤 옷보다 단체티.",
+      "신년회에선 모든 테이블을 돌며 안부를 챙긴다."
+    ],
+    match: "🎉 앵콜 요정. 내가 판을 깔면 불을 붙여준다."
+  },
+  "앵콜요정": {
+    name: "🎉 앵콜 요정",
+    tagline: "분위기가 올라가면 볼륨도 같이 올라간다.",
+    traits: [
+      "악기에 운명처럼 반해서 시작했다.",
+      "무대에서 멤버랑 눈만 마주쳐도 웃음이 터진다.",
+      "다음 합주에서 혼날 걸 알아도 오늘 술자리는 못 놓친다."
+    ],
+    match: "📋 밴드 총무. 총무가 깔아둔 판에서 가장 빛난다."
+  },
+  "세션맨": {
+    name: "🎸 세션맨",
+    tagline: "눈에 띄진 않아도, 빠지면 소리가 비는 사람.",
+    traits: [
+      "합주 시간은 다들 되는 때에 맞춰준다.",
+      "무대 의상도 퍼포먼스도 속으로는 하고 싶지만 상상만 한다.",
+      "실수한 날은 뒤풀이 내내 이불킥."
+    ],
+    match: "🎤 프론트맨. 앞에서 튀는 사람을 가장 잘 받쳐준다."
+  }
+};
+
+// 각 선택지: [문장, {유형: 가중치}]
+const questions = [
+  ["합주 시간 정하는 법", [
+    ["웬투밋 링크를 올려 모두가 가능한 시간을 표로 깔끔하게 정리한다.", {"총무": 3, "메트로놈": 2}],
+    ["딱히 상관없어서 다들 되는 시간에 맞춰준다.", {"세션맨": 3}],
+    ["톡방에 가장 유리한 시간 몇 개를 던져놓고 투표를 유도한다.", {"프론트맨": 3}],
+    ["톡방 알림이 쌓여도 읽씹하다가 다 정해지면 \"ㅇㅋ\" 한 마디만 남긴다.", {"세션맨": 2}]]],
+  ["팀명 정하는 법", [
+    ["공연 셋리스트의 곡 제목, 가사, 가수명에서 따온다.", {"메트로놈": 2}],
+    ["회의 내내 드립 치다가 제일 웃긴 걸로 밀어붙인다.", {"앵콜요정": 3}],
+    ["팀원들의 특징을 담아 직관적으로 짓는다.", {"총무": 3}],
+    ["아무 단어나 던졌는데 그게 진짜 팀명이 된다.", {"앵콜요정": 2}]]],
+  ["공연에서 퍼포먼스를 하는 빈도", [
+    ["매번. 솔로 파트가 없는 곡도 편곡해서 내 파트를 만들어낸다.", {"프론트맨": 1, "앵콜요정": 3}],
+    ["하고 싶지만 부끄러워서 고개만 끄덕거리거나 박자만 탄다.", {"세션맨": 3}],
+    ["퍼포먼스 할 시간에 박자랑 음정 하나라도 더 정확하게 맞추는 게 진짜 멋이라고 생각한다.", {"메트로놈": 3}],
+    ["평소엔 얌전하다가 관객 호응이 폭발하거나 분위기가 달아오르면 갑자기 튀어나간다.", {"프론트맨": 3, "앵콜요정": 1}]]],
+  ["뒤풀이 가면 끝까지 가는지", [
+    ["1차에서 배만 채우고 가장 먼저 조용히 사라진다.", {"세션맨": 2}],
+    ["2차까지는 달리다가, 막차 시간에 맞춰 칼같이 귀가한다.", {"총무": 3, "메트로놈": 2}],
+    ["마카레나까지 살아남아 해 뜨는 걸 본다.", {"앵콜요정": 3}],
+    ["술은 잘 못 마셔도 끝까지 남아서 분위기를 주도한다.", {"프론트맨": 3}]]],
+  ["합주 때 맨날 늦는 사람이 있다! 나의 대처는?", [
+    ["특정하진 않고 전체 톡방에 \"다음부턴 지각비 걷을까요?^^\"라고 공지한다.", {"총무": 3}],
+    ["당사자에게 직접 다음엔 10분 일찍 오라고 확실하게 말한다.", {"메트로놈": 3}],
+    ["내가 직접 말하긴 불편해서 친한 다른 팀원에게 슬쩍 하소연한다.", {"세션맨": 3}],
+    ["사실 매번 늦는 사람이 바로 나다.", {"프론트맨": 2}]]],
+  ["지금 치는 악기를 고른 진짜 이유는?", [
+    ["무대 위에서 가장 화려하고 스포트라이트를 많이 받을 것 같아서.", {"프론트맨": 3}],
+    ["어느 날 갑자기 운명적으로 반해버려서.", {"앵콜요정": 3}],
+    ["들어왔을 때 그 파트 사람이 너무 부족하다고 해서 얼떨결에 시작.", {"세션맨": 3}],
+    ["어릴 때부터 배웠거나 원래 다룰 줄 알던 악기라 자연스럽게 정착.", {"메트로놈": 3}]]],
+  ["공연 당일 무대에서 큰 실수를 했다!", [
+    ["틀린 티를 절대 내지 않는다. 오히려 원래 그런 편곡인 척 연주한다.", {"메트로놈": 2}],
+    ["멤버랑 눈 마주치는 순간 웃음이 터진다.", {"앵콜요정": 3}],
+    ["공연이 끝나도 뒤풀이 내내 이불킥을 한다.", {"세션맨": 3}],
+    ["뒤풀이 술자리 안주로 쓴다.", {"앵콜요정": 2, "프론트맨": 2}]]],
+  ["신년회에 오랜만에 왔다! 나의 모습은?", [
+    ["모든 테이블을 돌면서 선배, 동기, 후배 가리지 않고 잔을 부딪치며 안부를 묻는다.", {"총무": 3, "앵콜요정": 1}],
+    ["원래 친하던 동기나 선후배 옆자리에서만 술을 마신다.", {"세션맨": 3}],
+    ["후배들 옆에서 라떼는 말이야를 시전한다.", {"프론트맨": 3}],
+    ["안주 킬러", {"메트로놈": 2}]]],
+  ["같은 무대를 하는 팀원들끼리 무대 의상을 맞추자고 한다! 나의 반응은?", [
+    ["내가 나서서 무대 소품을 사자고 한다", {"프론트맨": 3, "앵콜요정": 2}],
+    ["무슨 소리! 공연을 잘하는 것이 제일 중요하니 우선 연습부터 하자고 한다", {"총무": 3, "메트로놈": 2}],
+    ["부끄럽지만 사실 하고 싶었다… 선글라스를 낀 내 모습을 상상한다", {"세션맨": 3}],
+    ["그렇게 구매한 옷만 3212458 번째,,, 그냥 신년회 단체티를 입고 싶다.", {"총무": 3}]]],
+  ["합주를 위해 연습을 시작한다. 나의 연습 스타일은?", [
+    ["내가 하고 싶었던 노래를 하게 되었다! 신이 나서 플레이리스트에도 추가하고 틈 나는대로 연습", {"프론트맨": 3}],
+    ["난이도가 어렵지 않고 수월하게 할 수 있는 노래. 솔로 파트를 연습한다", {"메트로놈": 3}],
+    ["벌써부터 다음 합주에서 혼날 생각을 하니 괴롭다,,, 하지만 그래도 오늘 술은 마시러 나가야 한다", {"앵콜요정": 3}],
+    ["악보를 구매해서 하루 1시간은 규칙적으로 연습한다.", {"총무": 3, "메트로놈": 2}]]]
+];
+
+const $ = (id) => document.getElementById(id);
+const total = questions.length;
+let current = 0;
+let answers = new Array(total).fill(null);
+
+function show(section) {
+  ["start", "quiz", "result"].forEach((s) => $(s).hidden = s !== section);
+  window.scrollTo(0, 0);
+}
+
+function setProgress(done) {
+  $("fill").style.width = (done / total * 100) + "%";
+}
+
+function render() {
+  const [q, opts] = questions[current];
+  $("qnum").textContent = `Q${current + 1}`;
+  $("qtotal").textContent = `${current + 1} / ${total}`;
+  $("qtext").textContent = q;
+  $("opts").innerHTML = "";
+  opts.forEach(([text], j) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    if (answers[current] === j) b.classList.add("picked");
+    b.addEventListener("click", () => pick(j));
+    $("opts").appendChild(b);
+  });
+  $("back").hidden = current === 0;
+  setProgress(current);
+}
+
+// 가중치 합이 가장 높은 유형. 동점이면 3점을 더 많이 받은 유형, 그래도 같으면 나중 문항에서 점수를 받은 유형.
+function computeResult() {
+  const score = {}, threes = {}, lastSeen = {};
+  Object.keys(types).forEach((t) => { score[t] = 0; threes[t] = 0; lastSeen[t] = -1; });
+  answers.forEach((a, i) => {
+    const weights = questions[i][1][a][1];
+    Object.entries(weights).forEach(([t, w]) => {
+      score[t] += w;
+      if (w === 3) threes[t]++;
+      lastSeen[t] = i;
+    });
+  });
+  const ranked = Object.keys(score).sort((a, b) =>
+    score[b] - score[a] || threes[b] - threes[a] || lastSeen[b] - lastSeen[a]);
+  return { winner: ranked[0], score };
+}
+
+function showResult() {
+  const { winner, score } = computeResult();
+  const t = types[winner];
+  $("rName").textContent = t.name;
+  $("rTagline").textContent = t.tagline;
+  $("rTraits").innerHTML = "";
+  t.traits.forEach((s) => {
+    const li = document.createElement("li");
+    li.textContent = s;
+    $("rTraits").appendChild(li);
+  });
+  $("rMatch").textContent = t.match;
+  $("scores").textContent = Object.keys(score)
+    .filter((k) => score[k] > 0)
+    .sort((a, b) => score[b] - score[a])
+    .map((k) => `${types[k].name.replace(/^\S+\s/, "")} ${score[k]}`)
+    .join(" · ");
+  setProgress(total);
+  show("result");
+}
+
+function pick(j) {
+  answers[current] = j;
+  if (current < total - 1) {
+    current++;
+    render();
+  } else {
+    showResult();
+  }
+}
+
+$("startBtn").addEventListener("click", () => { current = 0; render(); show("quiz"); });
+$("back").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+$("retry").addEventListener("click", () => {
+  answers = new Array(total).fill(null);
+  current = 0; setProgress(0); show("start");
+});
+</script>
+</body>
+</html>
