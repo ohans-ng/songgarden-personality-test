@@ -169,6 +169,7 @@ const TYPES = {
     if (busy) return;
     busy = true;
     answers[current] = j;
+    $("opts").querySelectorAll(".opt.picked").forEach((b) => b.classList.remove("picked"));
     btn.classList.add("picked");
     setTimeout(() => {
       busy = false;
