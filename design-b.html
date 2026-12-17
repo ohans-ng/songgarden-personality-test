@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밴드 성격 유형 검사 · 앰프</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbit&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* 시안 B · 앰프 패널: 검은 토렉스 위 금속 패널, 진행은 10칸 LED 레벨미터 */
+:root {
+  --tolex: #121212;
+  --panel: #23221F;
+  --panel-hi: #2E2D29;
+  --chrome: #E9E6DE;
+  --dim: #8E8A80;
+  --amber: #FFB020;
+  --green: #3DDC84;
+  --red: #FF4433;
+  --type: var(--amber);
+  --match: var(--green);
+  --display: "Orbit", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background-color: var(--tolex);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.25) 0 2px, transparent 2px 4px);
+  color: var(--chrome);
+  font-family: var(--body);
+  font-size: 16px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 520px; margin: 0 auto;
+  padding-block: max(18px, env(safe-area-inset-top)) 48px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.panel {
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -2px 0 rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.5);
+  padding: 18px;
+  position: relative;
+}
+.screws::before, .screws::after { content: ""; position: absolute; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9a978f, #3a3935); }
+.screws::before { left: 10px; } .screws::after { right: 10px; }
+.label { font-family: var(--body); font-size: 11px; letter-spacing: .22em; color: var(--dim); text-transform: uppercase; }
+
+/* LED 레벨미터: 10문항 = 10칸 */
+.meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 8px 0 4px; }
+.meter i { height: 16px; border-radius: 3px; background: #1a1a18; box-shadow: inset 0 1px 2px rgba(0,0,0,.7); --led: var(--green); }
+.meter i:nth-child(n+7) { --led: var(--amber); }
+.meter i:nth-child(n+9) { --led: var(--red); }
+.meter i.on { background: var(--led); box-shadow: 0 0 10px var(--led), inset 0 1px 0 rgba(255,255,255,.4); }
+.meter i.now { background: var(--led); opacity: .55; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* ---------- 시작 ---------- */
+.brand { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.brand .logo { font-family: var(--body); font-weight: 700; font-size: 13px; letter-spacing: .3em; }
+.power { display: flex; align-items: center; gap: 8px; font-family: var(--body); font-size: 11px; letter-spacing: .2em; color: var(--dim); }
+.power i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
+.hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(40px, 12vw, 60px); line-height: 1.05; margin: 22px 0 8px; letter-spacing: -.01em; }
+.hero h1 em { font-style: normal; color: var(--amber); text-shadow: 0 0 18px rgba(255,176,32,.45); }
+.hero p { color: var(--dim); margin: 0 0 22px; }
+.knobs { display: flex; justify-content: space-between; margin: 10px 0 26px; }
+.knob { text-align: center; font-family: var(--body); font-size: 10px; letter-spacing: .14em; color: var(--dim); }
+.knob b { display: block; width: 46px; height: 46px; margin: 0 auto 6px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #4a4842, #141412 70%);
+  box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15); position: relative; }
+.knob b::after { content: ""; position: absolute; left: 50%; top: 5px; width: 2px; height: 14px; background: var(--chrome); transform-origin: 50% 18px; transform: translateX(-50%) rotate(var(--r, 0deg)); }
+.stomp {
+  width: 100%; padding: 18px; border: none; border-radius: 10px;
+  background: linear-gradient(180deg, #3b3a35, #1d1c1a);
+  box-shadow: 0 4px 0 #0b0b0a, inset 0 1px 0 rgba(255,255,255,.12);
+  font-family: var(--display); font-size: 18px; letter-spacing: .14em;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.stomp i { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+.stomp:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b0b0a, inset 0 1px 0 rgba(255,255,255,.12); }
+
+/* ---------- 문항 ---------- */
+.chan { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 6px; }
+.chan .ch { font-family: var(--body); font-weight: 700; font-size: 13px; letter-spacing: .2em; color: var(--amber); }
+#qtext { font-weight: 700; font-size: clamp(24px, 7vw, 30px); line-height: 1.3; margin: 0 0 18px; text-wrap: balance; }
+#opts { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; text-align: left;
+  padding: 14px; border: 1px solid #3a3934; border-radius: 8px;
+  background: #1a1917; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  transition: border-color .12s, background .12s;
+}
+.opt-key { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; padding-top: 3px; }
+.opt-key::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3a3934; flex: none; }
+.opt:hover { border-color: #5a574f; }
+.opt.picked { border-color: var(--amber); background: #24201a; }
+.opt.picked .opt-key { color: var(--amber); }
+.opt.picked .opt-key::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.back { margin-top: 16px; background: none; border: none; padding: 6px 0; font-family: var(--body); font-size: 12px; letter-spacing: .14em; color: var(--dim); }
+
+/* ---------- 결과 ---------- */
+.result-top { text-align: center; padding: 28px 18px 22px; }
+.result-top .label { color: var(--dim); }
+.result-top .em { font-size: 56px; line-height: 1; margin: 14px 0 6px; }
+.result-top h1 { font-family: var(--display); font-weight: 400; font-size: clamp(44px, 13vw, 64px); line-height: 1.05; margin: 0; color: var(--type); text-shadow: 0 0 24px color-mix(in srgb, var(--type) 55%, transparent); }
+.result-top .tag { margin: 12px auto 0; max-width: 30ch; color: var(--chrome); text-wrap: balance; }
+#rSub { margin: 14px auto 0; display: inline-block; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid #4a4842; color: var(--dim); }
+.stack { display: grid; gap: 12px; margin-top: 12px; }
+.panel h3 { font-family: var(--body); font-weight: 600; font-size: 11px; letter-spacing: .22em; color: var(--dim); margin: 0 0 10px; }
+.panel ul { margin: 0; padding-left: 18px; }
+.panel li { margin-bottom: 5px; }
+#rPicks li::marker { color: var(--type); }
+.match { display: flex; align-items: center; gap: 14px; }
+.match .e { font-size: 38px; }
+.match strong { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--match); }
+.match p { margin: 2px 0 0; color: var(--dim); }
+#scores { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; }
+#scores li { display: grid; grid-template-columns: 70px 1fr 26px; gap: 10px; align-items: center; font-size: 13px; color: var(--dim); }
+#scores li.win { color: var(--chrome); }
+#scores .s-bar { height: 10px; border-radius: 2px; background:
+  repeating-linear-gradient(90deg, #1a1a18 0 8%, transparent 8% 10%); position: relative; overflow: hidden; }
+#scores .s-bar::after { content: ""; position: absolute; inset: 0; background:
+  repeating-linear-gradient(90deg, var(--c) 0 8%, transparent 8% 10%);
+  clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0); filter: drop-shadow(0 0 4px var(--c)); }
+#scores .s-val { text-align: right; font-weight: 700; }
+.actions { display: grid; gap: 12px; margin-top: 18px; }
+.flat { width: 100%; padding: 14px; background: none; border: 1px solid #3a3934; border-radius: 10px; color: var(--dim); }
+
+/* ---------- 사진용 화면 ---------- */
+#share {
+  position: fixed; inset: 0; z-index: 50; background: #050505; color: #fff;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  padding: max(28px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  cursor: pointer;
+  background-image: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--type) 28%, transparent), transparent 60%);
+}
+#share .s-you { font-family: var(--display); font-size: clamp(14px, 4vw, 22px); letter-spacing: .35em; color: #bbb; }
+#share .s-emoji { font-size: clamp(70px, 22vw, 160px); line-height: 1; margin: 2vh 0 1vh; }
+#share .s-name { font-family: var(--display); font-size: clamp(64px, 20vw, 170px); line-height: 1; color: var(--type); word-break: keep-all;
+  text-shadow: 0 0 12px var(--type), 0 0 40px var(--type); }
+#share .s-rule { width: 60%; height: 2px; margin: 6vh 0 3vh; background: linear-gradient(90deg, transparent, #555, transparent); }
+#share .s-match small { display: block; font-family: var(--display); font-size: clamp(13px, 3.6vw, 20px); letter-spacing: .35em; color: #bbb; margin-bottom: 10px; }
+#share .s-match .m { font-family: var(--display); font-size: clamp(36px, 11vw, 88px); line-height: 1; color: var(--match); text-shadow: 0 0 10px var(--match), 0 0 30px var(--match); }
+#share .s-hint { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; font-size: 12px; color: #777; }
+@media (prefers-reduced-motion: reduce) { .meter i.now { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <div class="panel screws hero">
+      <div class="brand"><span class="logo">SONGGARDEN</span><span class="power"><i></i>ON</span></div>
+      <div class="label">2027 신년회 · CH 01–10</div>
+      <h1>밴드<br><em>성격 유형</em><br>검사</h1>
+      <p>10문항 · 1분. 내 안의 밴드 캐릭터를 찾아보세요.</p>
+      <div class="knobs">
+        <div class="knob"><b style="--r:-60deg"></b>GAIN</div>
+        <div class="knob"><b style="--r:-10deg"></b>BASS</div>
+        <div class="knob"><b style="--r:30deg"></b>MID</div>
+        <div class="knob"><b style="--r:90deg"></b>TREBLE</div>
+        <div class="knob"><b style="--r:135deg"></b>VOL</div>
+      </div>
+      <button class="stomp" id="startBtn"><i></i>시작하기</button>
+    </div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="panel screws">
+      <div class="label" style="text-align:center">LEVEL</div>
+      <div class="meter" id="meter"></div>
+    </div>
+    <div class="chan"><span class="ch">CH <span id="qnum"></span></span><span class="label"><span id="qtotal"></span> CHANNELS</span></div>
+    <h2 id="qtext"></h2>
+    <div id="opts"></div>
+    <button class="back" id="back">◀ 이전</button>
+  </section>
+
+  <section id="result" hidden>
+    <div class="panel screws result-top">
+      <div class="label">당신의 유형은</div>
+      <div class="em" id="rEmoji"></div>
+      <h1 id="rTitle"></h1>
+      <p class="tag" id="rTagline"></p>
+      <p id="rSub" hidden></p>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <h3>이런 사람이에요</h3>
+        <ul id="rTraits"></ul>
+      </div>
+      <div class="panel" id="rPicksWrap">
+        <h3>이 답변들이 결정적이었어요</h3>
+        <ul id="rPicks"></ul>
+      </div>
+      <div class="panel">
+        <h3>찰떡 궁합</h3>
+        <div class="match"><span class="e" id="rMatchEmoji"></span><div><strong id="rMatchTitle"></strong><p id="rMatchWhy"></p></div></div>
+      </div>
+      <div class="panel">
+        <h3>유형별 레벨</h3>
+        <ol id="scores"></ol>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="stomp" id="shareBtn"><i></i>사진 찍기용 화면</button>
+      <button class="flat" id="retry">다시 하기</button>
+    </div>
+  </section>
+</main>
+
+<section id="share" hidden aria-label="사진 찍기용 화면">
+  <div class="s-you">나는</div>
+  <div class="s-emoji" id="sEmoji"></div>
+  <div class="s-name" id="sTitle"></div>
+  <div class="s-rule"></div>
+  <div class="s-match"><small>찰떡 궁합</small><span class="m"><span id="sMatchEmoji"></span> <span id="sMatchTitle"></span></span></div>
+  <div class="s-hint">화면을 누르면 닫혀요</div>
+</section>
+
+<script>
+  // LED 10칸 만들기 (quiz.js보다 먼저)
+  const meter = document.getElementById("meter");
+  for (let i = 0; i < 10; i++) meter.appendChild(document.createElement("i"));
+  document.addEventListener("quiz:step", (e) => {
+    const { phase, index } = e.detail;
+    [...meter.children].forEach((led, i) => {
+      led.classList.toggle("on", phase === "result" || i < index);
+      led.classList.toggle("now", phase === "question" && i === index);
+    });
+  });
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밴드 성격 유형 검사 · 포스터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 시안 A · 공연 포스터: 리소 인쇄 두 색(빨강·파랑)과 검은 잉크, 결과는 입장권 */
+:root {
+  --paper: #EDEFEA;
+  --ink: #17171C;
+  --red: #F2432F;
+  --blue: #2B4CFF;
+  --muted: #5E6158;
+  --type: var(--red);
+  --match: var(--blue);
+  --display: "Black Han Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  /* 망점 질감 */
+  background-image: radial-gradient(rgba(23,23,28,.07) 1px, transparent 1.2px);
+  background-size: 6px 6px;
+}
+main {
+  max-width: 520px; margin: 0 auto;
+  padding-block: max(20px, env(safe-area-inset-top)) 48px;
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.mono { font-family: var(--mono); letter-spacing: .04em; }
+
+/* ---------- 시작: 포스터 ---------- */
+.poster { position: relative; padding-top: 8px; }
+.poster .top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.poster h1 {
+  font-family: var(--display); font-weight: 400;
+  font-size: clamp(64px, 21vw, 112px); line-height: .92; letter-spacing: -.02em;
+  margin: 28px 0 0; position: relative;
+}
+.poster h1 .l { display: block; }
+.poster h1 .red { color: var(--red); mix-blend-mode: multiply; }
+.poster h1 .blue { color: var(--blue); mix-blend-mode: multiply; margin-left: .35em; }
+.poster .lineup { margin: 28px 0 0; border-top: 2px solid var(--ink); }
+.poster .lineup li { list-style: none; display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(23,23,28,.25); font-weight: 600; }
+.poster .lineup { padding: 0; }
+.poster .lineup .mono { font-size: 12px; color: var(--muted); }
+.poster .meta { display: flex; gap: 16px; margin: 18px 0 24px; font-family: var(--mono); font-size: 13px; }
+.cta {
+  display: block; width: 100%; padding: 18px;
+  background: var(--ink); color: var(--paper);
+  border: none; font-family: var(--display); font-size: 24px; letter-spacing: .02em;
+  box-shadow: 6px 6px 0 var(--red);
+  transition: transform .12s, box-shadow .12s;
+}
+.cta:active { transform: translate(4px,4px); box-shadow: 2px 2px 0 var(--red); }
+
+/* ---------- 문항 ---------- */
+.trackbar { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 13px; margin-bottom: 26px; }
+.trackbar .bar { flex: 1; height: 10px; border: 2px solid var(--ink); position: relative; }
+.trackbar .bar::after { content: ""; position: absolute; inset: 0; background: var(--red); transform-origin: left; transform: scaleX(var(--progress, 0)); transition: transform .25s; }
+.qlabel { font-family: var(--mono); font-size: 13px; color: var(--red); letter-spacing: .1em; }
+#qtext { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 8.5vw, 40px); line-height: 1.15; margin: 6px 0 22px; text-wrap: balance; }
+#opts { display: flex; flex-direction: column; gap: 12px; }
+.opt {
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+  text-align: left; padding: 14px 14px; background: var(--paper);
+  border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  transition: transform .1s, box-shadow .1s, background .1s;
+}
+.opt-key { font-family: var(--mono); font-weight: 600; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-size: 14px; }
+.opt-text { padding-top: 3px; }
+.opt:hover { background: #fff; }
+.opt:active, .opt.picked { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+.opt.picked { background: var(--red); color: #fff; }
+.opt.picked .opt-key { border-color: #fff; }
+.back { margin-top: 20px; background: none; border: none; padding: 6px 0; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+/* ---------- 결과: 입장권 ---------- */
+.ticket { position: relative; background: #fff; border: 2px solid var(--ink); margin-top: 8px; }
+.ticket .stub { background: var(--type); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; }
+.ticket .main { padding: 22px 18px 20px; }
+.ticket .you { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .12em; }
+.ticket h1 { font-family: var(--display); font-weight: 400; font-size: clamp(52px, 16vw, 76px); line-height: 1; margin: 6px 0 10px; color: var(--type); display: flex; align-items: center; gap: 10px; }
+.ticket h1 .e { font-size: .7em; }
+.ticket .tag { font-weight: 600; font-size: 18px; margin: 0 0 4px; text-wrap: balance; }
+.perf { height: 0; border-top: 2px dashed var(--ink); position: relative; margin: 0; }
+.perf::before, .perf::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); }
+.perf::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -12px; clip-path: inset(0 50% 0 0); }
+.ticket .sec { padding: 18px 18px; }
+.ticket h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.ticket ul { margin: 0 0 18px; padding-left: 18px; }
+.ticket ul:last-child { margin-bottom: 0; }
+.ticket li { margin-bottom: 4px; }
+#rPicks li::marker { content: "✓  "; color: var(--type); font-weight: 700; }
+.match { display: flex; align-items: center; gap: 12px; }
+.match .big { font-family: var(--display); font-size: 30px; color: var(--match); }
+.match p { margin: 2px 0 0; }
+#rSub { font-family: var(--mono); font-size: 13px; background: var(--ink); color: var(--paper); padding: 8px 12px; margin: 14px 0 0; }
+#scores { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 6px; font-family: var(--mono); font-size: 12px; }
+#scores li { display: grid; grid-template-columns: 74px 1fr 28px; gap: 8px; align-items: center; }
+#scores .s-bar { height: 8px; background: rgba(23,23,28,.12); position: relative; }
+#scores .s-bar::after { content: ""; position: absolute; inset: 0; width: calc(var(--v) * 100%); background: var(--c); }
+#scores .s-val { text-align: right; }
+.actions { display: grid; gap: 12px; margin-top: 24px; }
+.ghost { width: 100%; padding: 14px; background: none; border: 2px solid var(--ink); font-weight: 600; }
+
+/* ---------- 사진용 화면 ---------- */
+#share {
+  position: fixed; inset: 0; z-index: 50; background: var(--type); color: #fff;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background-image: radial-gradient(rgba(0,0,0,.14) 1.4px, transparent 1.6px); background-size: 8px 8px;
+  cursor: pointer;
+}
+#share .s-you { font-family: var(--mono); font-size: clamp(14px, 4vw, 22px); letter-spacing: .2em; }
+#share .s-name { font-family: var(--display); font-size: clamp(76px, 25vw, 200px); line-height: .95; margin: 10px 0 0; word-break: keep-all; }
+#share .s-emoji { font-size: clamp(64px, 20vw, 150px); line-height: 1; }
+#share .s-rule { border-top: 4px solid #fff; margin: 6vh 0 3vh; }
+#share .s-match { display: flex; align-items: center; gap: 14px; font-family: var(--display); font-size: clamp(40px, 12vw, 96px); line-height: 1; }
+#share .s-match small { display: block; font-family: var(--mono); font-size: clamp(13px, 3.6vw, 20px); letter-spacing: .2em; margin-bottom: 8px; }
+#share .s-hint { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <div class="poster">
+      <div class="top"><span>SONGGARDEN</span><span>2027 신년회</span></div>
+      <h1><span class="l">밴드</span><span class="l red">성격</span><span class="l blue">유형</span><span class="l">검사</span></h1>
+      <ul class="lineup">
+        <li>🎤 프론트맨 <span class="mono">VOCAL & STAGE</span></li>
+        <li>🥁 메트로놈 <span class="mono">TEMPO</span></li>
+        <li>📋 밴드 총무 <span class="mono">MANAGEMENT</span></li>
+        <li>🎉 앵콜 요정 <span class="mono">ENCORE</span></li>
+        <li>🎸 세션맨 <span class="mono">SUPPORT</span></li>
+      </ul>
+      <div class="meta"><span>10 TRACKS</span><span>RUNNING TIME 1 MIN</span></div>
+      <button class="cta" id="startBtn">입장하기 →</button>
+    </div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="trackbar"><span>TRACK</span><span class="bar"></span><span><span id="qnum"></span>/<span id="qtotal"></span></span></div>
+    <div class="qlabel">QUESTION</div>
+    <h2 id="qtext"></h2>
+    <div id="opts"></div>
+    <button class="back" id="back">← 이전 트랙</button>
+  </section>
+
+  <section id="result" hidden>
+    <div class="ticket">
+      <div class="stub"><span>ADMIT ONE</span><span>2027 신년회</span></div>
+      <div class="main">
+        <div class="you">당신의 유형은</div>
+        <h1><span class="e" id="rEmoji"></span><span id="rTitle"></span></h1>
+        <p class="tag" id="rTagline"></p>
+        <p id="rSub" hidden></p>
+      </div>
+      <div class="perf"></div>
+      <div class="sec">
+        <h3>이런 사람이에요</h3>
+        <ul id="rTraits"></ul>
+        <div id="rPicksWrap">
+          <h3>이 답변들이 결정적이었어요</h3>
+          <ul id="rPicks"></ul>
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="sec">
+        <h3>찰떡 궁합</h3>
+        <div class="match"><span class="big"><span id="rMatchEmoji"></span> <span id="rMatchTitle"></span></span></div>
+        <p id="rMatchWhy" style="margin:4px 0 0"></p>
+        <ol id="scores"></ol>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="cta" id="shareBtn">사진 찍기용 화면 열기</button>
+      <button class="ghost" id="retry">다시 하기</button>
+    </div>
+  </section>
+</main>
+
+<section id="share" hidden aria-label="사진 찍기용 화면">
+  <div class="s-you">나는</div>
+  <div class="s-emoji" id="sEmoji"></div>
+  <div class="s-name" id="sTitle"></div>
+  <div class="s-rule"></div>
+  <div class="s-match"><span id="sMatchEmoji"></span><span><small>찰떡 궁합</small><span id="sMatchTitle"></span></span></div>
+  <div class="s-hint">화면을 누르면 닫혀요</div>
+</section>
+
+<script src="quiz.js"></script>
+</body>
+</html>
