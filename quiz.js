@@ -123,6 +123,10 @@ const TYPES = {
   }
 };
 
+// ---------- 결과 모으기 (구글 시트 Apps Script 웹 앱 주소) ----------
+// 비어 있으면 학번 가까운 사람 찾기 없이 동작한다.
+const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJMhdIDS0tp-7ivYFDWs7qXmPnRO36XYfGrugEQsSaBo0NSOQ/exec";
+
 // ---------- 화면 로직 (세 시안 공통) ----------
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -131,6 +135,19 @@ const TYPES = {
   let current = 0;
   let answers = new Array(total).fill(null);
   let lastResult = null;
+  let me = { name: "", year: "" };
+
+  function store(key, val) {
+    try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
+  }
+  function deviceId() {
+    let id = store("bandtest-id");
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+      store("bandtest-id", id);
+    }
+    return id;
+  }
 
   function emit(phase) {
     document.dispatchEvent(new CustomEvent("quiz:step", { detail: { phase, index: current, total, answers: answers.slice(), result: lastResult } }));
@@ -241,9 +258,61 @@ const TYPES = {
     // 사진용 화면
     setText("sEmoji", t.emoji); setText("sTitle", t.title);
     setText("sMatchEmoji", m.emoji); setText("sMatchTitle", m.title);
+    setText("sWho", me.name ? `${me.year}학번 ${me.name}` : "");
+    findFriends("save");
     setProgress(total);
     show("result");
     emit("result");
+  }
+
+
+  // ---------- 학번 가까운 찰떡 궁합 찾기 ----------
+  function iga(word) {
+    const c = word.charCodeAt(word.length - 1) - 0xac00;
+    return c >= 0 && c <= 11171 && c % 28 ? "이" : "가";
+  }
+  async function findFriends(action) {
+    const wrap = $("rFriendsWrap");
+    if (!wrap || !lastResult) return;
+    if (!API_URL || !me.name) { wrap.hidden = true; return; }
+    const matchKey = TYPES[lastResult.winner].match;
+    const m = TYPES[matchKey];
+    wrap.hidden = false;
+    setText("rFriendsHead", `학번 가까운 ${m.title}`);
+    $("rFriends").innerHTML = "";
+    $("rFriendsEmpty").hidden = false;
+    setText("rFriendsEmpty", "찾는 중…");
+    setText("sFriends", "");
+    $("rFriendsRefresh").disabled = true;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, id: deviceId(), name: me.name, year: me.year, type: lastResult.winner, match: matchKey })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "error");
+      const list = data.friends || [];
+      list.forEach((f) => {
+        const li = document.createElement("li");
+        const n = document.createElement("b"); n.textContent = f.name;
+        const y = document.createElement("span"); y.textContent = `${f.year}학번`;
+        li.append(n, y);
+        $("rFriends").appendChild(li);
+      });
+      $("rFriendsEmpty").hidden = list.length > 0;
+      setText("rFriendsEmpty", `아직 학번 가까운 ${m.title}${iga(m.title)} 없어요. 다른 사람들이 검사를 마치면 다시 찾아보세요.`);
+      const sf = $("sFriends");
+      if (sf) {
+        sf.innerHTML = "";
+        list.forEach((f) => { const sp = document.createElement("span"); sp.textContent = `${f.name}(${f.year})`; sf.appendChild(sp); });
+      }
+    } catch (e) {
+      $("rFriendsEmpty").hidden = false;
+      setText("rFriendsEmpty", "목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 찾아보세요.");
+    } finally {
+      $("rFriendsRefresh").disabled = false;
+    }
   }
 
   // ---------- 사진 찍기용 화면 ----------
@@ -266,7 +335,30 @@ const TYPES = {
     if (!document.fullscreenElement && !$("share").hidden) { $("share").hidden = true; document.documentElement.classList.remove("sharing"); }
   });
 
-  $("startBtn").addEventListener("click", () => { current = 0; render(); show("quiz"); });
+  function begin() { current = 0; render(); show("quiz"); }
+  const form = $("who");
+  if (form) {
+    $("nameInput").value = store("bandtest-name") || "";
+    $("yearInput").value = store("bandtest-year") || "";
+    $("yearInput").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 2); });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("nameInput").value.trim();
+      const year = $("yearInput").value.trim();
+      let err = "";
+      if (!name) err = "이름을 적어주세요.";
+      else if (!/^\d{2}$/.test(year)) err = "학번은 22처럼 두 자리 숫자로 적어주세요.";
+      $("whoErr").hidden = !err;
+      $("whoErr").textContent = err;
+      if (err) { (name ? $("yearInput") : $("nameInput")).focus(); return; }
+      me = { name, year };
+      store("bandtest-name", name); store("bandtest-year", year);
+      begin();
+    });
+  } else {
+    $("startBtn").addEventListener("click", begin);
+  }
+  if ($("rFriendsRefresh")) $("rFriendsRefresh").addEventListener("click", () => findFriends("match"));
   $("back").addEventListener("click", () => { if (current > 0) { current--; render(); } });
   $("retry").addEventListener("click", () => {
     answers = new Array(total).fill(null); current = 0; lastResult = null;
@@ -278,6 +370,7 @@ const TYPES = {
 
   // 미리보기용: 주소 끝에 #demo-result 또는 #demo-share 를 붙이면 예시 결과를 바로 보여준다.
   window.QUIZ_DEMO = function (picks, withShare) {
+    if (!me.name) me = { name: "김송가든", year: "22" };
     answers = picks.slice(); current = total - 1; showResult();
     if (withShare) { $("share").hidden = false; document.documentElement.classList.add("sharing"); }
   };

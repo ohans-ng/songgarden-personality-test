@@ -150,6 +150,33 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
 #share .s-match small { display: block; font-family: var(--hand); font-weight: 700; font-size: clamp(26px, 7.5vw, 46px); color: var(--red); line-height: 1; margin-bottom: 6px; }
 #share .s-match .m { font-family: var(--hand); font-weight: 700; font-size: clamp(50px, 15vw, 120px); line-height: 1; }
 #share .s-hint { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* ---------- 이름·학번 ---------- */
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 14px; margin: 18px 0 6px; }
+.field span { display: block; font-family: var(--hand); font-weight: 700; font-size: 20px; color: var(--red); line-height: 1.1; }
+.field input { width: 100%; border: none; border-bottom: 3px solid var(--marker); background: none; border-radius: 0;
+  font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.2; padding: 2px 2px 4px; color: var(--marker); }
+.field.year input { text-align: center; }
+.field input::placeholder { color: #C4C7CE; }
+.field input:focus { outline: none; border-bottom-color: var(--red); background: rgba(217,43,58,.05); }
+.hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.err { margin: 0 0 10px; font-family: var(--hand); font-weight: 700; font-size: 21px; color: var(--red); }
+
+/* ---------- 학번 가까운 찰떡 궁합 ---------- */
+.friends { margin-top: 14px; padding: 12px 14px; border: 2px dashed var(--line); border-radius: 6px 12px 8px 10px; }
+.f-head { margin: 0 0 6px; font-family: var(--hand); font-weight: 700; font-size: 22px; color: var(--red); }
+#rFriends { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+#rFriends li { display: flex; align-items: baseline; gap: 10px; font-family: var(--hand); font-size: 26px; line-height: 1.25; }
+#rFriends li b { font-weight: 700; }
+#rFriends li span { font-size: 20px; color: var(--muted); }
+.f-empty { margin: 0; font-size: 15px; color: var(--muted); }
+.f-refresh { margin-top: 8px; background: none; border: none; padding: 4px 0; font-family: var(--hand); font-weight: 700; font-size: 20px; color: var(--marker); text-decoration: underline; text-underline-offset: 4px; }
+.f-refresh:disabled { opacity: .4; }
+#share .s-who { font-family: var(--hand); font-weight: 700; font-size: clamp(26px, 7.5vw, 48px); line-height: 1.1; margin-bottom: 4px; }
+#share .s-friends { margin-top: 12px; font-family: var(--hand); font-weight: 700; font-size: clamp(22px, 6.4vw, 40px); color: var(--muted); }
+#share .s-friends:empty { display: none; }
+#share .s-friends { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+#share .s-friends span { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -159,8 +186,16 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
       <span class="tape tl"></span><span class="tape tr"></span>
       <div class="set-head"><h1>SET LIST</h1><span>SONGGARDEN · 2027 신년회</span></div>
       <p class="title"><u>밴드 성격 유형 검사</u></p>
-      <ol class="setlist" id="setlist"></ol>
-      <button class="go" id="startBtn">성격 유형 검사 시작 →</button>
+      <form id="who" novalidate>
+        <div class="fields">
+          <label class="field name"><span>이름</span><input id="nameInput" type="text" maxlength="20" autocomplete="name" placeholder="김송가든" required></label>
+          <label class="field year"><span>학번</span><input id="yearInput" type="text" inputmode="numeric" maxlength="2" placeholder="22" required></label>
+        </div>
+        <p class="hint">결과는 동아리 사람들끼리 학번 가까운 찰떡 궁합을 찾는 데만 써요.</p>
+        <ol class="setlist" id="setlist"></ol>
+        <p class="err" id="whoErr" hidden></p>
+        <button class="go" id="startBtn" type="submit">성격 유형 검사 시작 →</button>
+      </form>
     </div>
   </section>
 
@@ -194,6 +229,12 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
         <h3>찰떡 궁합</h3>
         <div class="match"><span id="rMatchEmoji"></span> <span id="rMatchTitle"></span></div>
         <p id="rMatchWhy"></p>
+        <div class="friends" id="rFriendsWrap" hidden>
+          <p class="f-head" id="rFriendsHead"></p>
+          <ul id="rFriends"></ul>
+          <p class="f-empty" id="rFriendsEmpty" hidden></p>
+          <button class="f-refresh" id="rFriendsRefresh" type="button">다시 찾아보기 ↻</button>
+        </div>
       </div>
       <div class="block">
         <h3>점수표</h3>
@@ -210,15 +251,16 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
 
 <section id="share" hidden aria-label="사진 찍기용 화면">
   <span class="tape tl"></span><span class="tape tr"></span>
+  <div class="s-who" id="sWho"></div>
   <div class="s-you">나는</div>
   <div class="s-emoji" id="sEmoji"></div>
   <div class="s-name"><span id="sTitle"></span></div>
   <div class="s-rule"></div>
-  <div class="s-match"><small>찰떡 궁합 ♥</small><span class="m"><span id="sMatchEmoji"></span> <span id="sMatchTitle"></span></span></div>
+  <div class="s-match"><small>찰떡 궁합 ♥</small><span class="m"><span id="sMatchEmoji"></span> <span id="sMatchTitle"></span></span><div class="s-friends" id="sFriends"></div></div>
   <div class="s-hint">화면을 누르면 닫혀요</div>
 </section>
 
-<script src="quiz.js"></script>
+<script src="quiz.js?v=3"></script>
 <script>
   // 시작 화면 셋리스트 = 실제 10문항 순서
   const list = document.getElementById("setlist");
