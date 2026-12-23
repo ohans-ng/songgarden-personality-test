@@ -287,7 +287,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     const c = word.charCodeAt(word.length - 1) - 0xac00;
     return c >= 0 && c <= 11171 && c % 28 ? "이" : "가";
   }
-  async function findFriends(action) {
+  let pendingSave = false;
+  async function findFriends(action, attempt = 1) {
     const wrap = $("rFriendsWrap");
     if (!wrap || !lastResult) return;
     if (!API_URL || !me.name) { wrap.hidden = true; return; }
@@ -309,6 +310,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "error");
+      if (action === "save") { pendingSave = false; store("bandtest-saved", "1"); }
       const list = data.friends || [];
       list.forEach((f) => {
         const li = document.createElement("li");
@@ -325,6 +327,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
         list.forEach((f) => { const sp = document.createElement("span"); sp.textContent = `${f.name}(${f.year})`; sf.appendChild(sp); });
       }
     } catch (e) {
+      if (action === "save") {
+        pendingSave = true; forget("bandtest-saved");
+        if (attempt < 3) { setTimeout(() => findFriends("save", attempt + 1), 2500 * attempt); return; }
+      }
       $("rFriendsEmpty").hidden = false;
       setText("rFriendsEmpty", "목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 찾아보세요.");
     } finally {
@@ -369,6 +375,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
       const ok = arr.length === total && arr.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i][1].length);
       separateNew = false; store("bandtest-separate", "0");
       replaceRef = f.ref || ""; store("bandtest-replace", replaceRef);
+      store("bandtest-saved", "1");
       if (ok) { answers = arr; current = total - 1; showResult("match"); }
       else showResult("match", f.type);
     });
@@ -432,11 +439,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   } else {
     $("startBtn").addEventListener("click", begin);
   }
-  if ($("rFriendsRefresh")) $("rFriendsRefresh").addEventListener("click", () => findFriends("match"));
+  if ($("rFriendsRefresh")) $("rFriendsRefresh").addEventListener("click", () => findFriends(pendingSave ? "save" : "match"));
   $("back").addEventListener("click", () => { if (current > 0) { current--; render(); } });
   $("retry").addEventListener("click", () => {
     answers = new Array(total).fill(null); current = 0; lastResult = null;
-    forget("bandtest-answers"); forget("bandtest-type");
+    forget("bandtest-answers"); forget("bandtest-type"); forget("bandtest-saved");
     delete document.documentElement.dataset.type;
     setProgress(0); show("start"); emit("start");
   });
@@ -474,7 +481,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     }
     me = { name, year };
     answers = saved; current = total - 1;
-    showResult("match");
+    showResult(store("bandtest-saved") === "1" ? "match" : "save");
     return true;
   }
 })();
