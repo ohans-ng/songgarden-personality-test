@@ -278,7 +278,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     const matchKey = TYPES[lastResult.winner].match;
     const m = TYPES[matchKey];
     wrap.hidden = false;
-    setText("rFriendsHead", "마당에서 찰떡 궁합!");
+    setText("rFriendsHead", "마당에서 누가 찰떡 궁합일까?");
     $("rFriends").innerHTML = "";
     $("rFriendsEmpty").hidden = false;
     setText("rFriendsEmpty", "찾는 중…");
