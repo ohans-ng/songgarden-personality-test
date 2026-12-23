@@ -140,6 +140,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   function store(key, val) {
     try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
   }
+  function forget(key) { try { localStorage.removeItem(key); } catch (e) {} }
+  let separateNew = store("bandtest-separate") === "1";
+  let replaceRef = store("bandtest-replace") || "";
   function deviceId() {
     let id = store("bandtest-id");
     if (!id) {
@@ -217,8 +220,14 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   }
   function setText(id, v) { const el = $(id); if (el) el.textContent = v; }
 
-  function showResult(friendAction = "save") {
-    const { ranked, score } = computeResult();
+  function showResult(friendAction = "save", forcedWinner = null) {
+    let ranked, score;
+    if (forcedWinner) {
+      score = null;
+      ranked = [forcedWinner, ...Object.keys(TYPES).filter((k) => k !== forcedWinner)];
+    } else {
+      ({ ranked, score } = computeResult());
+    }
     const winner = ranked[0], second = ranked[1];
     const t = TYPES[winner], m = TYPES[t.match];
     lastResult = { winner, second, score, ranked };
@@ -228,19 +237,21 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
 
     setText("rEmoji", t.emoji); setText("rTitle", t.title); setText("rTagline", t.tagline);
     fillList("rTraits", t.traits);
-    const picks = answers
+    const picks = !score ? [] : answers
       .map((a, i) => ({ text: QUESTIONS[i][1][a][0], w: QUESTIONS[i][1][a][1][winner] || 0 }))
       .filter((p) => p.w > 0).sort((a, b) => b.w - a.w).slice(0, 3).map((p) => p.text);
     fillList("rPicks", picks);
     if ($("rPicksWrap")) $("rPicksWrap").hidden = picks.length === 0;
     setText("rMatchEmoji", m.emoji); setText("rMatchTitle", m.title); setText("rMatchWhy", t.why);
 
-    const gap = score[winner] - score[second];
+    const gap = score ? score[winner] - score[second] : 99;
     if ($("rSub")) {
       $("rSub").hidden = gap > 2;
       $("rSub").textContent = gap > 2 ? "" : `부캐는 ${TYPES[second].emoji} ${TYPES[second].title}. ${gap === 0 ? "점수는 똑같았어요." : gap + "점 차이였어요."}`;
     }
-    if ($("scores")) {
+    const scoresBlock = $("scores") && $("scores").closest(".block");
+    if (scoresBlock) scoresBlock.hidden = !score;
+    if ($("scores") && score) {
       $("scores").innerHTML = "";
       const max = Math.max(1, ...Object.values(score));
       ranked.forEach((k) => {
@@ -261,7 +272,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     setText("sWho", me.name ? `${me.year}학번 ${me.name}` : "");
     findFriends(friendAction);
     // 다시 들어와도 결과가 바로 보이게 저장
-    if (me.name) store("bandtest-answers", JSON.stringify(answers));
+    if (me.name) {
+      if (score) { store("bandtest-answers", JSON.stringify(answers)); forget("bandtest-type"); }
+      else { store("bandtest-type", winner); forget("bandtest-answers"); }
+    }
     setProgress(total);
     show("result");
     emit("result");
@@ -290,7 +304,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, id: deviceId(), name: me.name, year: me.year, type: lastResult.winner, match: matchKey })
+        body: JSON.stringify({ action, id: deviceId(), name: me.name, year: me.year, type: lastResult.winner, match: matchKey,
+          answers: lastResult.score ? answers : undefined, separate: separateNew, replace: replaceRef || undefined })
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "error");
@@ -337,14 +352,47 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     if (!document.fullscreenElement && !$("share").hidden) { $("share").hidden = true; document.documentElement.classList.remove("sharing"); }
   });
 
+  // ---------- 지난번에 하시지 않았나요? ----------
+  let pendingFound = null;
+  function askPrevious(found) {
+    pendingFound = found;
+    const t = TYPES[found.type];
+    setText("askWho", `${me.year}학번 ${me.name} · ${t.emoji} ${t.title}`);
+    $("ask").hidden = false;
+    $("askView").focus();
+  }
+  function closeAsk() { $("ask").hidden = true; }
+  if ($("ask")) {
+    $("askView").addEventListener("click", () => {
+      const f = pendingFound; closeAsk();
+      const arr = String(f.answers || "").split(",").map((x) => parseInt(x, 10));
+      const ok = arr.length === total && arr.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i][1].length);
+      separateNew = false; store("bandtest-separate", "0");
+      replaceRef = f.ref || ""; store("bandtest-replace", replaceRef);
+      if (ok) { answers = arr; current = total - 1; showResult("match"); }
+      else showResult("match", f.type);
+    });
+    $("askRedo").addEventListener("click", () => {
+      closeAsk(); separateNew = false; store("bandtest-separate", "0");
+      replaceRef = pendingFound.ref || ""; store("bandtest-replace", replaceRef);
+      begin();
+    });
+    $("askNew").addEventListener("click", () => {
+      closeAsk(); separateNew = true; store("bandtest-separate", "1");
+      replaceRef = ""; forget("bandtest-replace");
+      begin();
+    });
+  }
+
   function begin() { current = 0; render(); show("quiz"); }
   const form = $("who");
   if (form) {
     $("nameInput").value = store("bandtest-name") || "";
     $("yearInput").value = store("bandtest-year") || "";
     $("yearInput").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 2); });
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (form.dataset.busy) return;
       const name = $("nameInput").value.trim();
       const year = $("yearInput").value.trim();
       let err = "";
@@ -353,9 +401,28 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
       $("whoErr").hidden = !err;
       $("whoErr").textContent = err;
       if (err) { (name ? $("yearInput") : $("nameInput")).focus(); return; }
+      // 다른 사람이 같은 폰으로 하면 새 사람으로 저장
+      const changed = store("bandtest-name") !== name || store("bandtest-year") !== year;
+      if (changed) { forget("bandtest-id"); forget("bandtest-separate"); forget("bandtest-replace"); separateNew = false; replaceRef = ""; }
       me = { name, year };
       store("bandtest-name", name); store("bandtest-year", year);
-      begin();
+      if (!API_URL || (separateNew && !changed)) return begin();
+
+      const btn = form.querySelector('button[type="submit"]');
+      const label = btn.textContent;
+      form.dataset.busy = "1"; btn.disabled = true; btn.textContent = "확인 중…";
+      let found = null;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "lookup", id: deviceId(), name, year })
+        });
+        const data = await res.json();
+        if (data.ok && data.found && TYPES[data.found.type]) found = data.found;
+      } catch (err) {}
+      delete form.dataset.busy; btn.disabled = false; btn.textContent = label;
+      if (found) askPrevious(found); else begin();
     });
     $("startBtn").addEventListener("click", () => {
       show("enter");
@@ -369,7 +436,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   $("back").addEventListener("click", () => { if (current > 0) { current--; render(); } });
   $("retry").addEventListener("click", () => {
     answers = new Array(total).fill(null); current = 0; lastResult = null;
-    try { localStorage.removeItem("bandtest-answers"); } catch (e) {}
+    forget("bandtest-answers"); forget("bandtest-type");
     delete document.documentElement.dataset.type;
     setProgress(0); show("start"); emit("start");
   });
@@ -378,7 +445,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
 
   // 미리보기용: 주소 끝에 #demo-result 또는 #demo-share 를 붙이면 예시 결과를 바로 보여준다.
   window.QUIZ_DEMO = function (picks, withShare) {
-    if (!me.name) me = { name: "김송가든", year: "22" };
+    if (!me.name) me = { name: "김노래마당", year: "22" };
     answers = picks.slice(); current = total - 1; showResult();
     if (withShare) { $("share").hidden = false; document.documentElement.classList.add("sharing"); }
   };
@@ -397,7 +464,14 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     const name = store("bandtest-name"), year = store("bandtest-year");
     const valid = Array.isArray(saved) && saved.length === total &&
       saved.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i][1].length);
-    if (!valid || !name || !year) return false;
+    if (!name || !year) return false;
+    const savedType = store("bandtest-type");
+    if (!valid) {
+      if (!TYPES[savedType]) return false;
+      me = { name, year };
+      showResult("match", savedType);
+      return true;
+    }
     me = { name, year };
     answers = saved; current = total - 1;
     showResult("match");

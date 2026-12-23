@@ -176,6 +176,17 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
 #share .s-friends:empty { display: none; }
 #share .s-friends { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 #share .s-friends span { white-space: nowrap; }
+
+/* ---------- 지난번 기록 확인 팝업 ---------- */
+.ask { position: fixed; inset: 0; z-index: 40; background: rgba(18,18,22,.72); display: grid; place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.ask-card { width: min(100%, 420px); }
+.ask-title { margin: 0; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.15; text-wrap: balance; }
+.ask-who { margin: 10px 0 20px; font-family: var(--hand); font-weight: 700; font-size: 24px; color: var(--red); }
+.ask-btns { display: grid; gap: 12px; }
+.go.thin { font-size: 24px; padding: 10px; border-width: 2px; }
+.ask-no { background: none; border: none; padding: 6px; font-family: var(--hand); font-weight: 700; font-size: 22px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.go:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -252,6 +263,19 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
   </section>
 </main>
 
+<div id="ask" class="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="sheet ask-card">
+    <span class="tape tl"></span><span class="tape tr"></span>
+    <p class="ask-title" id="askTitle">지난번에 하시지 않았나요?</p>
+    <p class="ask-who" id="askWho"></p>
+    <div class="ask-btns">
+      <button class="go" id="askView" type="button">네, 결과 볼게요</button>
+      <button class="go thin" id="askRedo" type="button">네, 다시 할래요</button>
+      <button class="ask-no" id="askNew" type="button">아니에요, 처음 해요</button>
+    </div>
+  </div>
+</div>
+
 <section id="share" hidden aria-label="사진 찍기용 화면">
   <span class="tape tl"></span><span class="tape tr"></span>
   <div class="s-you">나는</div>
@@ -262,7 +286,7 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
   <div class="s-hint">화면을 누르면 닫혀요</div>
 </section>
 
-<script src="quiz.js?v=8"></script>
+<script src="quiz.js?v=9"></script>
 <script>
   // 시작 화면 셋리스트 = 실제 10문항 순서
   const list = document.getElementById("setlist");
