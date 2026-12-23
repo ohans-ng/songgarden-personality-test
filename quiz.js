@@ -217,7 +217,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   }
   function setText(id, v) { const el = $(id); if (el) el.textContent = v; }
 
-  function showResult() {
+  function showResult(friendAction = "save") {
     const { ranked, score } = computeResult();
     const winner = ranked[0], second = ranked[1];
     const t = TYPES[winner], m = TYPES[t.match];
@@ -259,7 +259,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     setText("sEmoji", t.emoji); setText("sTitle", t.title);
     setText("sMatchEmoji", m.emoji); setText("sMatchTitle", m.title);
     setText("sWho", me.name ? `${me.year}학번 ${me.name}` : "");
-    findFriends("save");
+    findFriends(friendAction);
+    // 다시 들어와도 결과가 바로 보이게 저장
+    if (me.name) store("bandtest-answers", JSON.stringify(answers));
     setProgress(total);
     show("result");
     emit("result");
@@ -367,6 +369,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
   $("back").addEventListener("click", () => { if (current > 0) { current--; render(); } });
   $("retry").addEventListener("click", () => {
     answers = new Array(total).fill(null); current = 0; lastResult = null;
+    try { localStorage.removeItem("bandtest-answers"); } catch (e) {}
     delete document.documentElement.dataset.type;
     setProgress(0); show("start"); emit("start");
   });
@@ -383,7 +386,21 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     window.QUIZ_DEMO([1, 1, 0, 0, 2, 2, 1, 1, 2, 2], location.hash === "#demo-share");
   } else if (location.hash === "#demo-quiz") {
     current = 2; render(); show("quiz");
-  } else {
+  } else if (!restore()) {
     setProgress(0); show("start"); emit("start");
+  }
+
+  // 이전에 끝까지 했으면 결과 화면부터 보여준다
+  function restore() {
+    let saved = null;
+    try { saved = JSON.parse(store("bandtest-answers") || "null"); } catch (e) {}
+    const name = store("bandtest-name"), year = store("bandtest-year");
+    const valid = Array.isArray(saved) && saved.length === total &&
+      saved.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i][1].length);
+    if (!valid || !name || !year) return false;
+    me = { name, year };
+    answers = saved; current = total - 1;
+    showResult("match");
+    return true;
   }
 })();
