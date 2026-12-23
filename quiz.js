@@ -153,7 +153,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     document.dispatchEvent(new CustomEvent("quiz:step", { detail: { phase, index: current, total, answers: answers.slice(), result: lastResult } }));
   }
   function show(section) {
-    ["start", "quiz", "result"].forEach((s) => { if ($(s)) $(s).hidden = s !== section; });
+    ["start", "enter", "quiz", "result"].forEach((s) => { if ($(s)) $(s).hidden = s !== section; });
     document.documentElement.dataset.phase = section;
     window.scrollTo(0, 0);
   }
@@ -278,7 +278,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
     const matchKey = TYPES[lastResult.winner].match;
     const m = TYPES[matchKey];
     wrap.hidden = false;
-    setText("rFriendsHead", `학번 가까운 ${m.title}`);
+    setText("rFriendsHead", `마당 학번 가까운 ${m.title}`);
     $("rFriends").innerHTML = "";
     $("rFriendsEmpty").hidden = false;
     setText("rFriendsEmpty", "찾는 중…");
@@ -301,7 +301,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
         $("rFriends").appendChild(li);
       });
       $("rFriendsEmpty").hidden = list.length > 0;
-      setText("rFriendsEmpty", `아직 학번 가까운 ${m.title}${iga(m.title)} 없어요. 다른 사람들이 검사를 마치면 다시 찾아보세요.`);
+      setText("rFriendsEmpty", "아직 없어요. 조금 뒤에 다시 찾아보세요.");
       const sf = $("sFriends");
       if (sf) {
         sf.innerHTML = "";
@@ -347,13 +347,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyRNO9mP2pXCZZG8cfLRaJM
       const year = $("yearInput").value.trim();
       let err = "";
       if (!name) err = "이름을 적어주세요.";
-      else if (!/^\d{2}$/.test(year)) err = "학번은 22처럼 두 자리 숫자로 적어주세요.";
+      else if (!/^\d{2}$/.test(year)) err = "마당 학번은 22처럼 두 자리 숫자로 적어주세요.";
       $("whoErr").hidden = !err;
       $("whoErr").textContent = err;
       if (err) { (name ? $("yearInput") : $("nameInput")).focus(); return; }
       me = { name, year };
       store("bandtest-name", name); store("bandtest-year", year);
       begin();
+    });
+    $("startBtn").addEventListener("click", () => {
+      show("enter");
+      $("whoErr").hidden = true;
+      (!$("nameInput").value ? $("nameInput") : $("yearInput")).focus();
     });
   } else {
     $("startBtn").addEventListener("click", begin);

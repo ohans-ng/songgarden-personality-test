@@ -151,16 +151,15 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
 #share .s-match .m { font-family: var(--hand); font-weight: 700; font-size: clamp(50px, 15vw, 120px); line-height: 1; }
 #share .s-hint { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 13px; color: var(--muted); }
 
-/* ---------- 이름·학번 ---------- */
-.fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 14px; margin: 18px 0 6px; }
-.field span { display: block; font-family: var(--hand); font-weight: 700; font-size: 20px; color: var(--red); line-height: 1.1; }
+/* ---------- 이름·마당 학번 ---------- */
+#who { display: grid; gap: 26px; padding-top: 6px; }
+.field span { display: block; font-family: var(--hand); font-weight: 700; font-size: 26px; color: var(--red); line-height: 1.1; margin-bottom: 4px; }
 .field input { width: 100%; border: none; border-bottom: 3px solid var(--marker); background: none; border-radius: 0;
-  font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.2; padding: 2px 2px 4px; color: var(--marker); }
-.field.year input { text-align: center; }
+  font-family: var(--hand); font-weight: 700; font-size: 40px; line-height: 1.2; padding: 2px 2px 6px; color: var(--marker); }
+.field.year input { width: 120px; text-align: center; }
 .field input::placeholder { color: #C4C7CE; }
 .field input:focus { outline: none; border-bottom-color: var(--red); background: rgba(217,43,58,.05); }
-.hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-.err { margin: 0 0 10px; font-family: var(--hand); font-weight: 700; font-size: 21px; color: var(--red); }
+.err { margin: -10px 0 0; font-family: var(--hand); font-weight: 700; font-size: 21px; color: var(--red); }
 
 /* ---------- 학번 가까운 찰떡 궁합 ---------- */
 .friends { margin-top: 14px; padding: 12px 14px; border: 2px dashed var(--line); border-radius: 6px 12px 8px 10px; }
@@ -186,15 +185,19 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
       <span class="tape tl"></span><span class="tape tr"></span>
       <div class="set-head"><h1>SET LIST</h1><span>SONGGARDEN · 2027 신년회</span></div>
       <p class="title"><u>밴드 성격 유형 검사</u></p>
+      <ol class="setlist" id="setlist"></ol>
+      <button class="go" id="startBtn" type="button">성격 유형 검사 시작 →</button>
+    </div>
+  </section>
+
+  <section id="enter" hidden>
+    <div class="sheet r">
+      <span class="tape tl"></span><span class="tape tr"></span>
       <form id="who" novalidate>
-        <div class="fields">
-          <label class="field name"><span>이름</span><input id="nameInput" type="text" maxlength="20" autocomplete="name" placeholder="김송가든" required></label>
-          <label class="field year"><span>학번</span><input id="yearInput" type="text" inputmode="numeric" maxlength="2" placeholder="22" required></label>
-        </div>
-        <p class="hint">결과는 동아리 사람들끼리 학번 가까운 찰떡 궁합을 찾는 데만 써요.</p>
-        <ol class="setlist" id="setlist"></ol>
+        <label class="field big"><span>이름</span><input id="nameInput" type="text" maxlength="20" autocomplete="name" placeholder="김송가든" required></label>
+        <label class="field big year"><span>마당 학번</span><input id="yearInput" type="text" inputmode="numeric" maxlength="2" placeholder="22" required></label>
         <p class="err" id="whoErr" hidden></p>
-        <button class="go" id="startBtn" type="submit">성격 유형 검사 시작 →</button>
+        <button class="go" type="submit">시작 →</button>
       </form>
     </div>
   </section>
@@ -260,7 +263,7 @@ button:focus-visible { outline: 3px dashed var(--red); outline-offset: 3px; }
   <div class="s-hint">화면을 누르면 닫혀요</div>
 </section>
 
-<script src="quiz.js?v=3"></script>
+<script src="quiz.js?v=4"></script>
 <script>
   // 시작 화면 셋리스트 = 실제 10문항 순서
   const list = document.getElementById("setlist");
